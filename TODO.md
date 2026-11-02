@@ -6,19 +6,19 @@ Rules: `git pull` before working, one person at a time on the notebook, tick ite
 
 ## Must do
 
-- [ ] **Review and personalise the 21 text cells** (drafts already in the notebook). Reword in our own words and check that we can explain every point.
-  Cell numbers (counted from the top, 63 cells in total):
+- [ ] **Review and personalise the 23 text cells** (drafts already in the notebook). Reword in our own words and check that we can explain every point.
+  Cell numbers (counted from the top, 73 cells in total):
 
   | Priority | Cells | Content |
   |---|---|---|
-  | 1 | **63** | Conclusions (most important) |
-  | 1 | 9, 13, 16, 19, 22 | EDA observations (city choice, time plot, calendar, correlations, ACF) |
-  | 1 | 27, 30 | Transformations, stationarity |
-  | 1 | 38, 41, 46, 50 | Baselines, fitted models, model selection |
-  | 1 | 53, 57, 62 | Residuals, outliers, forecasts vs actual |
-  | 2 | 1, 7, 31, 42, 44, 54 | Intro and method explanations |
+  | 1 | **73** | Conclusions (most important) |
+  | 1 | 12, 16, 19, 22, 25 | EDA observations (city choice, time plot, calendar, correlations, ACF) |
+  | 1 | 31, 34 | Transformations, stationarity |
+  | 1 | 43, 46, 52, 55, 60 | Baselines, fitted models, Ridge, model selection |
+  | 1 | 63, 67, 72 | Residuals, outliers, forecasts vs actual |
+  | 2 | 1, 10, 36, 48, 50, 53, 64 | Intro and method explanations |
 
-  Suggested split: A = cells 1-22, B = cells 27-46, C = cells 50-63.
+  Suggested split: A = cells 1-25, B = cells 31-55, C = cells 60-73.
 - [ ] After any code change, **check that the numbers quoted in the text** still match the outputs.
 - [ ] Final `Restart & Run All` and push before submission.
 - [ ] Submit the notebook.
@@ -45,7 +45,7 @@ Questions the professor listed in the course; make sure everyone can answer them
 ## Done
 
 - [x] Dataset and city choice from the EDA (all 8 cities, forecastability indicators)
-- [x] Full pipeline: EDA, transformations, stationarity tests, rolling CV, baselines, ETS / SARIMA / ARIMA + lag364
+- [x] Full pipeline: EDA, transformations, stationarity tests, rolling CV, baselines, ETS / ARIMA + lag364 / Ridge on an embedding
 - [x] Course guidelines: Box-Cox/stationarity text, Hampel outlier treatment, forecasts vs actual and error plot
 - [x] Draft rewrite of all text cells, MAE/nMAE first
 - [x] Rerun on every PC, full read-through

@@ -71,12 +71,13 @@ Il notebook va eseguito dalla cartella principale del repo (legge `Data/hotels.p
 | 2. EDA | 2.1 confronto città e scelta di `CITY`; poi time plot, boxplot giorno/mese, correlazioni, ACF/PACF, MSTL (7, 365) | ✅ |
 | 3. Trasformazioni | Box-Cox/log, test ADF + KPSS | ✅ |
 | 4. CV + baseline | `rolling_cv`, naive, mean, seasonal naive 7 e 364, metriche, residui | ✅ |
-| 5. Modelli | ETS, SARIMA, ARIMA + lag364 (statsforecast) | ✅ |
-| 6. Risultati | tabella, outlier (Hampel su resto MSTL, 6.3), previsioni vs reali + errori 2019-2020 (6.5), MAPE per orizzonte, diagnostica residui, previsioni con PI, conclusioni | ✅ |
+| 5. Modelli | ETS, ARIMA + lag364 (statsforecast), Ridge su embedding (sklearn, 5.3) | ✅ |
+| 6. Risultati | tabella, outlier (Hampel su resto MSTL, 6.3), previsioni vs reali + errori 2019-2020 (6.5), MAPE per orizzonte, diagnostica residui, previsioni con PI | ✅ |
+| 7. Conclusioni | modello scelto, punti deboli, limiti, miglioramenti | ✅ |
 
 ### Scelte metodologiche (da saper giustificare all'esame!)
 - **Log del revenue:** la deviazione standard mensile cresce col livello; dopo il log è costante (λ Box-Cox MLE = 0.58, scelto log per semplicità).
-- **Stazionarietà:** `y` e `log y` non stazionari; `Δ7 log y` stazionario (ADF p≈0, KPSS p≥0.10) → D=1, d=0. AutoARIMA conferma.
+- **Stazionarietà:** `y` e `log y` non stazionari; `Δ7 log y` stazionario (ADF p≈0, KPSS p≥0.10) → un ARIMA puro richiederebbe D=1; con il regressore lag364 AutoARIMA sceglie d=1, D=0.
 - **COVID:** selezione del modello con CV su **2019**; il **2020 è uno stress test separato** (nessun modello stimato sul pre-COVID può prevedere la rottura).
 - **CV rolling-origin:** a ogni giorno del 2019 si prevedono i 7 giorni successivi (~360 origini).
 - **Parametri stimati una sola volta** su 2014-2018; in CV il modello viene solo aggiornato con i nuovi dati (`forward`, equivalente a `refit=False` in `statsforecast.cross_validation`). Motivo: runtime. Verificato che sul 2019 le previsioni sono quasi identiche a un refit completo.
@@ -88,18 +89,19 @@ Il notebook va eseguito dalla cartella principale del repo (legge `Data/hotels.p
 | Modello | MAPE CV 2019 | MAPE stress 2020 |
 |---|---|---|
 | **ARIMA + lag364** (ARIMA(1,1,2)(2,0,0)[7] con regressore log y₍t−364₎) | **5.9 %** | 27.0 % |
+| Ridge su embedding (lag 0-6 + stesso giorno anno prima, un modello per orizzonte) | 6.5 % | 106.5 % |
 | seasonal naive 364 (miglior baseline) | 6.5 % | 142.8 % |
 | ETS(A,N,A) | 9.5 % | **11.8 %** |
-| SARIMA(5,0,2)(2,1,0)[7] | 9.6 % | 13.5 % |
 | seasonal naive 7 | 11.7 % | 13.7 % |
 
 - **Modello selezionato: ARIMA + lag364** → MAE −11% rispetto alla baseline migliore, ~4% MAPE a 1 giorno, residui senza autocorrelazione (Ljung-Box p = 0.35 a lag 7).
 - **Outlier:** filtro di Hampel come nelle slide (finestra 15 giorni, mediana ± 3 std) sul resto MSTL di log y fino al 2018 → 7 giorni (0.3%), quasi tutti Memorial Day e Labor Day, imputati con la mediana locale. Il modello stimato sui dati puliti **peggiora** sul 2019 (MAPE 6.2% vs 5.9%) e migliora poco nel 2020 (26.1% vs 27.0%): sono festività mobili, servirebbero dummy. Si tiene il modello sui dati originali.
+- **Ridge:** secondo per MAE (79.1k vs 82.6k della seasonal naive 364), pesi a h=1: 0.62 anno prima, 0.21 oggi, 0.17 settimana prima. Piatto al 6.5% su tutti gli orizzonti, nessun guadagno a breve termine; nel 2020 crolla (pesi fissi, nessuna correzione del livello).
 - **Punti deboli:** festività mobili (es. Thanksgiving 2019 non allineato con il 2018) e rotture strutturali (nel 2020 ETS è il più robusto).
 
 ## 5. TODO / idee aperte
 
-- [ ] **Rivedere e personalizzare** le 21 celle di testo (Observations, spiegazioni, conclusioni): nuova bozza più semplice già nel notebook, va riletta e riformulata con parole nostre. Elenco celle: 1, 7, 9, 13, 16, 19, 22, 27, 30, 31, 38, 41, 42, 44, 46, 50, 53, 54, 57, 62, 63 (priorità: 63 Conclusioni).
+- [ ] **Rivedere e personalizzare** le 23 celle di testo (Observations, spiegazioni, conclusioni): nuova bozza più semplice già nel notebook, va riletta e riformulata con parole nostre. Elenco celle: 1, 10, 12, 16, 19, 22, 25, 31, 34, 36, 43, 46, 48, 50, 52, 53, 55, 60, 63, 64, 67, 72, 73 (priorità: 73 Conclusioni).
 - [x] Rieseguire tutto (`Restart & Run All`) su ogni PC per verificare che funzioni
 - [ ] (opzionale) Dummy per le festività (Thanksgiving, Natale, 4 luglio, …) → dovrebbe ridurre i picchi nei residui
 - [ ] (opzionale) Combinazione ETS + ARIMA + lag364 per robustezza dopo rotture strutturali
@@ -119,10 +121,13 @@ Il notebook va eseguito dalla cartella principale del repo (legge `Data/hotels.p
 
 | Data | Chi | Modifiche |
 |---|---|---|
+| 2026-11-02 | [nome] | SARIMA sostituito con una Ridge regression su time embedding (strategia diretta, un modello per orizzonte, lezione sugli embedding), nuova sezione 5.3. Testi 5.1, 6.1 e conclusioni aggiornati. Applicato sopra la versione di Mattia; il notebook ha ora 73 celle. |
+| 2026-11-01 | Mattia | Indice dei contenuti nella prima cella, sezione 0. Imports, titoli di sezione in celle separate, conclusioni come sezione 7. |
+| 2026-11-01 | [nome] | Celle markdown accorciate; aggiunte due brevi note sui limiti noti (città scelta col 2019, test outlier non del tutto equo). |
 | 2026-10-31 | [nome] | Codice reso più leggibile (niente docstring, commenti essenziali, spaziature, loop al posto di comprehension annidate e if/else in linea). Creato `CODING_GUIDELINES.md` con le regole comuni. |
 | 2026-10-31 | [nome] | Notebook allineato al materiale del corso: rimosso il modello SARIMA + Fourier e il coefficiente di variazione (non trattati), lag364 giustificato come time embedding / ARIMAX, Hampel con std come nelle slide (7 outlier), testo AIC e MSTL chiarito. Runtime ≈ 35 s. |
 | 2026-10-30 | [nome] | Creato `TODO.md` con le attività rimanenti, la preparazione all'esame e gli extra opzionali. |
-| 2026-10-30 | [nome] | Riscritte in modo più semplice le 21 celle di testo del notebook (bozza da rivedere), metriche citate con MAE/nMAE prima del MAPE; aggiornata la pipeline nella prima cella. |
+| 2026-10-30 | [nome] | Riscritte in modo più semplice le 23 celle di testo del notebook (bozza da rivedere), metriche citate con MAE/nMAE prima del MAPE; aggiornata la pipeline nella prima cella. |
 | 2026-10-30 | [nome] | Verifica rispetto alle linee guida del prof: aggiunta spiegazione Box-Cox/stazionarietà (3.2), sezione outlier con filtro di Hampel (6.3), grafico previsioni vs reali ed errori 2019-2020 (6.5). Sezioni 6.3/6.4 rinumerate in 6.4/6.6. |
 | 2026-10-30 | [nome] | Aggiunti variance ratio e spectral entropy (indicatori di forecastability del corso) alla sezione 2.1 del notebook. |
 | 2026-10-30 | [nome] | Notebook ristrutturato: si caricano tutte le città, la scelta della città (LA) avviene nell'EDA (sezione 2.1) in base a indicatori di forecastability, non più a priori. Variabile `la` rinominata `data`, sottosezioni EDA rinumerate. |

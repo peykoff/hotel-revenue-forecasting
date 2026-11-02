@@ -26,7 +26,7 @@ Common rules for our forecasting / data-analysis notebooks. Follow them in every
 11. **No named lambdas** (`mape = lambda ...`): use `def`. Lambdas are fine inline or in a small dict of one-line rules (e.g. baseline forecasters).
 12. **Name things instead of indexing them:** `y_true, y_hat = cv[best]`, not `cv[best][0][1]`.
 13. **No alignment with extra spaces:** `'ETS': (...)`, not `'ETS':        (...)`.
-14. **Use only the tools seen in the course** (pandas, numpy, matplotlib / seaborn, statsmodels, statsforecast). Avoid library internals and advanced patterns (closures, pandas Styler, tricks like `np.resize`) unless we can explain them.
+14. **Use only the tools seen in the course** (pandas, numpy, matplotlib / seaborn, statsmodels, statsforecast, scikit-learn for Ridge). Avoid library internals and advanced patterns (closures, pandas Styler, tricks like `np.resize`) unless we can explain them.
 15. **Short and fast:** the whole notebook must run in a few minutes. Rerun everything (`Restart & Run All`) before every push.
 
 ## Comments
