@@ -10,3 +10,4 @@ __pycache__/
 Theory/
 Data/oil_1.pk
 Data/weather.pk
+!README.md
